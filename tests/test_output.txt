@@ -1,0 +1,10 @@
+test_missing_time_asks_then_accepts_followup (test_three_acts.ParserAndFallbacks.test_missing_time_asks_then_accepts_followup) ... ok
+test_time_variants (test_three_acts.ParserAndFallbacks.test_time_variants) ... ok
+test_unknown_input_guides_user (test_three_acts.ParserAndFallbacks.test_unknown_input_guides_user) ... ok
+test_demo_script (test_three_acts.ThreeActsEn.test_demo_script) ... ok
+test_demo_script (test_three_acts.ThreeActsZh.test_demo_script) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.008s
+
+OK

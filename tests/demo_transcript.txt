@@ -1,0 +1,18 @@
+=== 中文演示 ===
+User: 明天下午三点提醒我交作业
+Assistant: 好啦，记下了：明天 15:00 提醒你「交作业」。到时候我会喊你的。
+User: 我今天还有什么没做完？
+Assistant: 还没做完的有这些：
+1. 交作业（明天 15:00）
+User: 第一件做完了
+Assistant: 太棒了，「交作业」搞定！全部完成啦，今天可以好好休息了！
+
+=== English demo ===
+User: Remind me to submit my homework tomorrow at 3pm
+Assistant: Done — I'll remind you to submit my homework tomorrow at 3:00 PM.
+User: What's left today?
+Assistant: Here's what's still open:
+1. submit my homework (tomorrow at 3:00 PM)
+User: The first one is done
+Assistant: Nice work — "submit my homework" is done. That's everything done. Enjoy the rest of your day!
+

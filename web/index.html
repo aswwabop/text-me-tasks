@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Text-Me Tasks — local simulator</title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", sans-serif; background:#f2f2f7;
+         margin:0; display:flex; justify-content:center; }
+  .phone { width:min(420px, 100vw); height:100dvh; display:flex; flex-direction:column;
+           background:#fff; }
+  header { padding:14px 16px; border-bottom:1px solid #e5e5ea; text-align:center; }
+  header b { display:block; font-size:17px; }
+  header span { color:#8e8e93; font-size:12px; }
+  #log { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:8px; }
+  .msg { max-width:78%; padding:9px 13px; border-radius:18px; line-height:1.45;
+         white-space:pre-wrap; word-break:break-word; font-size:15px; }
+  .me { align-self:flex-end; background:#0b84ff; color:#fff; border-bottom-right-radius:4px; }
+  .bot { align-self:flex-start; background:#e9e9eb; color:#111; border-bottom-left-radius:4px; }
+  .quick { display:flex; flex-wrap:wrap; gap:6px; padding:8px 12px 0; }
+  .quick button { border:1px solid #d1d1d6; background:#fff; border-radius:999px;
+                  padding:6px 12px; font-size:13px; cursor:pointer; }
+  form { display:flex; gap:8px; padding:12px; }
+  input { flex:1; border:1px solid #d1d1d6; border-radius:999px; padding:10px 14px;
+          font-size:15px; outline:none; }
+  form button { border:0; background:#0b84ff; color:#fff; border-radius:999px;
+                padding:10px 18px; font-size:15px; cursor:pointer; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <header><b>Text-Me Tasks</b><span>local simulator · same brain as the Linq channel</span></header>
+  <div id="log"></div>
+  <div class="quick">
+    <button data-say="Remind me to submit my homework tomorrow at 3pm">Act 1 · remind me…</button>
+    <button data-say="What's left today?">Act 2 · what's left?</button>
+    <button data-say="The first one is done">Act 3 · first one done</button>
+    <button data-say="明天下午三点提醒我交作业">中文 · 记待办</button>
+    <button data-say="我今天还有什么没做完？">中文 · 查清单</button>
+    <button data-say="第一件做完了">中文 · 做完了</button>
+  </div>
+  <form id="form">
+    <input id="input" placeholder="iMessage" autocomplete="off" autofocus>
+    <button type="submit">Send</button>
+  </form>
+</div>
+<script>
+const log = document.getElementById('log');
+function bubble(text, cls) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + cls; d.textContent = text;
+  log.appendChild(d); log.scrollTop = log.scrollHeight;
+}
+async function send(text) {
+  if (!text.trim()) return;
+  bubble(text, 'me');
+  const r = await fetch('/api/chat', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({message: text})
+  });
+  const data = await r.json();
+  bubble(data.reply, 'bot');
+}
+document.getElementById('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const input = document.getElementById('input');
+  send(input.value); input.value = '';
+});
+document.querySelectorAll('.quick button').forEach(b =>
+  b.addEventListener('click', () => send(b.dataset.say)));
+bubble("Hi! Text me a task like “Remind me to submit my homework tomorrow at 3pm”, or tap a demo button below.", 'bot');
+</script>
+</body>
+</html>
