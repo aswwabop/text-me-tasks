@@ -73,12 +73,17 @@ function brain(text){
     return zh?`太棒了，「${open[idx].title}」搞定！${left?'':'全部完成啦，今天可以好好休息了！'}`
              :`Nice work — "${open[idx].title}" is done.${left?'':" That's everything done. Enjoy the rest of your day!"}`;
   }
-  // reminder: EN
-  let m=t.match(/remind me to (.+?) (today|tomorrow)(?: at (\d{1,2})(?::(\d{2}))?\s*(am|pm)?)?/i);
-  if(m){const when=`${m[2].toLowerCase()}${m[3]?` at ${m[3]}:${m[4]||'00'} ${(m[5]||'').toUpperCase()}`:''}`.trim();
+  // reminder: EN (incl. "tonight at 9pm" / "tomorrow evening" — peer feedback fix)
+  let m=t.match(/remind me to (.+?) (tonight|this evening|tomorrow evening|tomorrow night|today|tomorrow)(?: at (\d{1,2})(?::(\d{2}))?\s*(am|pm)?)?/i);
+  if(m){const day=m[2].toLowerCase(); const evening=/tonight|evening|night/.test(day);
+    let h=m[3]?parseInt(m[3]):20; const min=m[4]||'00';
+    let mer=(m[5]||'').toUpperCase(); if(!mer&&evening&&h<12){h+=12;mer='PM';}
+    else if(mer==='PM'&&h<12)h+=12; else if(mer==='AM'&&h===12)h=0;
+    const when=`${day} at ${((h+11)%12)+1}:${min} ${mer||(h>=12?'PM':'AM')}`;
     tasks.push({title:m[1],when,done:false});save();
     return `Done — I'll remind you to ${m[1]} ${when}.`;}
-  // reminder: ZH
+  if(/remind me/i.test(t)&&!zh)
+    return 'I couldn\'t parse a date in that. Try "Remind me to water the plants tonight at 9pm" or "…tomorrow at 3pm".';  // reminder: ZH
   m=t.match(/(今天|明天|后天)?(上午|下午|晚上)?(\d{1,2}|[一二两三四五六七八九十]{1,3})点(半)?(?:提醒我)?(.+)/);
   if(zh&&m){let h=CN[m[3]]||parseInt(m[3]); if(/下午|晚上/.test(m[2]||'')&&h<12)h+=12;
     const day=m[1]||'今天', when=`${day} ${String(h).padStart(2,'0')}:${m[4]?'30':'00'}`;

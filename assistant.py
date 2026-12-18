@@ -40,7 +40,8 @@ _CN_NUM = {
     "七": 7, "八": 8, "九": 9, "十": 10, "十一": 11, "十二": 12,
 }
 _CN_DAY = {"今天": 0, "明天": 1, "后天": 2}
-_EN_DAY = {"today": 0, "tomorrow": 1, "day after tomorrow": 2}
+_EN_DAY = {"today": 0, "tonight": 0, "this evening": 0, "tomorrow": 1,
+           "tomorrow evening": 1, "tomorrow night": 1, "day after tomorrow": 2}
 
 
 def _cn_number(token: str) -> int | None:
@@ -100,14 +101,18 @@ def parse_when(text: str, now: datetime) -> datetime | None:
         )
         return base
 
-    # --- English: tomorrow at 3pm / today at 3:30 pm / tomorrow 15:00
+    # --- English: tomorrow at 3pm / tonight at 9pm / tomorrow evening at 7
+    # A bare evening phrase with no clock time defaults to 8pm that day,
+    # because "remind me tonight" is how people actually text.
     m = re.search(
-        r"(day after tomorrow|tomorrow|today)?\s*(?:at\s+)?"
+        r"(day after tomorrow|tomorrow evening|tomorrow night|this evening|"
+        r"tonight|tomorrow|today)?\s*(?:at\s+)?"
         r"(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b",
         text.lower(),
     )
     if m and (m.group(1) or m.group(4)):
-        day_offset = _EN_DAY.get(m.group(1) or "today", 0)
+        day_phrase = m.group(1) or "today"
+        day_offset = _EN_DAY.get(day_phrase, 0)
         hour = int(m.group(2))
         minute = int(m.group(3) or 0)
         meridiem = m.group(4)
@@ -115,10 +120,19 @@ def parse_when(text: str, now: datetime) -> datetime | None:
             hour += 12
         elif meridiem == "am" and hour == 12:
             hour = 0
+        elif meridiem is None and hour < 12 and re.search(
+                r"tonight|evening|night", day_phrase):
+            hour += 12  # "tonight at 9" means 9pm
         if hour > 23 or minute > 59:
             return None
         return (now + timedelta(days=day_offset)).replace(
             hour=hour, minute=minute, second=0, microsecond=0
+        )
+    m = re.search(r"\b(tonight|this evening|tomorrow evening|tomorrow night)\b",
+                  text.lower())
+    if m:
+        return (now + timedelta(days=_EN_DAY[m.group(1)])).replace(
+            hour=20, minute=0, second=0, microsecond=0
         )
     return None
 
@@ -134,7 +148,8 @@ _TIME_PHRASES_ZH = re.compile(
     r"|(今天|明天|后天)\s*\d{1,2}:\d{2}"
 )
 _TIME_PHRASES_EN = re.compile(
-    r"\b(day after tomorrow|tomorrow|today)\b|\bat\s+\d{1,2}(:\d{2})?\s*(am|pm)?\b"
+    r"\b(day after tomorrow|tomorrow evening|tomorrow night|this evening|"
+    r"tonight|tomorrow|today)\b|\bat\s+\d{1,2}(:\d{2})?\s*(am|pm)?\b"
     r"|\b\d{1,2}(:\d{2})?\s*(am|pm)\b",
     re.IGNORECASE,
 )
@@ -328,8 +343,10 @@ class TaskAssistant:
         if when is None:
             self.store.set_pending(user_id, title)
             return (f"好，「{title}」记下了。想让我什么时候提醒你？"
+                    "比如「明天下午三点」或「今天晚上九点」。"
                     if lang == "zh" else
-                    f"Got it — \"{title}\". When should I remind you?")
+                    f"Got it — \"{title}\". When should I remind you? "
+                    "Try \"tomorrow at 3pm\" or \"tonight at 9pm\".")
         return self._confirm_add(user_id, title, when, now, lang)
 
     def _confirm_add(self, user_id: str, title: str, when: datetime,

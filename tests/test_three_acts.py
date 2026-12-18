@@ -54,7 +54,22 @@ class ParserAndFallbacks(unittest.TestCase):
                          datetime(2026, 12, 14, 20, 15))
         self.assertEqual(parse_when("tomorrow at 9:30 am", NOW),
                          datetime(2026, 12, 15, 9, 30))
+        # Peer feedback (2026-12-18): "tonight" phrasing must parse.
+        self.assertEqual(parse_when("water plants tonight at 9pm", NOW),
+                         datetime(2026, 12, 14, 21, 0))
+        self.assertEqual(parse_when("tomorrow evening at 7", NOW),
+                         datetime(2026, 12, 15, 19, 0))
+        self.assertEqual(parse_when("remind me tonight", NOW),
+                         datetime(2026, 12, 14, 20, 0))
         self.assertIsNone(parse_when("提醒我买牛奶", NOW))
+
+    def test_tonight_free_text_end_to_end(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bot = fresh_bot(tmp)
+            r = bot.handle("Remind me to water plants tonight at 9pm")
+            self.assertIn("water plants", r)
+            self.assertNotIn("tonight", r.split("water plants")[0][-20:])
+            self.assertIn("today at 9:00 PM", r)
 
     def test_missing_time_asks_then_accepts_followup(self):
         with tempfile.TemporaryDirectory() as tmp:
