@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Text-Me Tasks — local simulator</title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", sans-serif; background:#f2f2f7;
+         margin:0; display:flex; justify-content:center; }
+  .phone { width:min(420px, 100vw); height:100dvh; display:flex; flex-direction:column;
+           background:#fff; }
+  header { padding:14px 16px; border-bottom:1px solid #e5e5ea; text-align:center; }
+  header b { display:block; font-size:17px; }
+  header span { color:#8e8e93; font-size:12px; }
+  #log { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:8px; }
+  .msg { max-width:78%; padding:9px 13px; border-radius:18px; line-height:1.45;
+         white-space:pre-wrap; word-break:break-word; font-size:15px; }
+  .me { align-self:flex-end; background:#0b84ff; color:#fff; border-bottom-right-radius:4px; }
+  .bot { align-self:flex-start; background:#e9e9eb; color:#111; border-bottom-left-radius:4px; }
+  .quick { display:flex; flex-wrap:wrap; gap:6px; padding:8px 12px 0; }
+  .quick button { border:1px solid #d1d1d6; background:#fff; border-radius:999px;
+                  padding:6px 12px; font-size:13px; cursor:pointer; }
+  form { display:flex; gap:8px; padding:12px; }
+  input { flex:1; border:1px solid #d1d1d6; border-radius:999px; padding:10px 14px;
+          font-size:15px; outline:none; }
+  form button { border:0; background:#0b84ff; color:#fff; border-radius:999px;
+                padding:10px 18px; font-size:15px; cursor:pointer; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <header><b>Text-Me Tasks</b><span>web simulator · real messaging connection pending activation</span></header>
+  <div id="log"></div>
+  <div class="quick">
+    <button data-say="Remind me to submit my homework tomorrow at 3pm">Act 1 · remind me…</button>
+    <button data-say="What's left today?">Act 2 · what's left?</button>
+    <button data-say="The first one is done">Act 3 · first one done</button>
+    <button data-say="明天下午三点提醒我交作业">中文 · 记待办</button>
+    <button data-say="我今天还有什么没做完？">中文 · 查清单</button>
+    <button data-say="第一件做完了">中文 · 做完了</button>
+  </div>
+  <form id="form">
+    <input id="input" placeholder="iMessage" autocomplete="off" autofocus>
+    <button type="submit">Send</button>
+  </form>
+</div>
+<script>
+const log = document.getElementById('log');
+function bubble(text, cls) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + cls; d.textContent = text;
+  log.appendChild(d); log.scrollTop = log.scrollHeight;
+}
+
+// Static port of the same brain logic (assistant.py) for the public demo.
+// Tasks live in this browser only (localStorage); no account, no server.
+let tasks=JSON.parse(localStorage.getItem('tmt_tasks')||'[]');
+const CN={'一':1,'二':2,'两':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10,'十一':11,'十二':12};
+function save(){localStorage.setItem('tmt_tasks',JSON.stringify(tasks));}
+function brain(text){
+  const zh=/[\u4e00-\u9fff]/.test(text); const t=text.trim();
+  const open=tasks.filter(x=>!x.done);
+  if(/what'?s left|still open|没做完|还有什么|清单/i.test(t)){
+    if(!open.length) return zh?'全部完成啦，今天没有待办了！':"Nothing open — you're all done!";
+    return (zh?'还没做完的有这些：\n':"Here's what's still open:\n")+open.map((x,i)=>`${i+1}. ${x.title} (${x.when})`).join('\n');
+  }
+  const doneM=t.match(/first|second|third|第一|第二|第三/i);
+  if(/done|做完了|完成了|搞定/i.test(t)&&doneM){
+    const idx=/second|第二/i.test(t)?1:/third|第三/i.test(t)?2:0;
+    if(!open[idx]) return zh?'没有这一件哦。':"I don't see that one open.";
+    open[idx].done=true; save();
+    const left=tasks.filter(x=>!x.done).length;
+    return zh?`太棒了，「${open[idx].title}」搞定！${left?'':'全部完成啦，今天可以好好休息了！'}`
+             :`Nice work — "${open[idx].title}" is done.${left?'':" That's everything done. Enjoy the rest of your day!"}`;
+  }
+  // reminder: EN
+  let m=t.match(/remind me to (.+?) (today|tomorrow)(?: at (\d{1,2})(?::(\d{2}))?\s*(am|pm)?)?/i);
+  if(m){const when=`${m[2].toLowerCase()}${m[3]?` at ${m[3]}:${m[4]||'00'} ${(m[5]||'').toUpperCase()}`:''}`.trim();
+    tasks.push({title:m[1],when,done:false});save();
+    return `Done — I'll remind you to ${m[1]} ${when}.`;}
+  // reminder: ZH
+  m=t.match(/(今天|明天|后天)?(上午|下午|晚上)?(\d{1,2}|[一二两三四五六七八九十]{1,3})点(半)?(?:提醒我)?(.+)/);
+  if(zh&&m){let h=CN[m[3]]||parseInt(m[3]); if(/下午|晚上/.test(m[2]||'')&&h<12)h+=12;
+    const day=m[1]||'今天', when=`${day} ${String(h).padStart(2,'0')}:${m[4]?'30':'00'}`;
+    const title=m[5].replace(/^提醒我/,''); tasks.push({title,when,done:false});save();
+    return `好啦，记下了：${when} 提醒你「${title}」。到时候我会喊你的。`;}
+  return zh?'我可以帮你记待办哦，试试「明天下午三点提醒我交作业」。'
+           :'I can remember tasks for you — try "Remind me to submit my homework tomorrow at 3pm".';
+}
+async function send(text){
+  if(!text.trim())return; bubble(text,'me');
+  await new Promise(r=>setTimeout(r,250)); bubble(brain(text),'bot');
+}
+document.getElementById('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const input = document.getElementById('input');
+  send(input.value); input.value = '';
+});
+document.querySelectorAll('.quick button').forEach(b =>
+  b.addEventListener('click', () => send(b.dataset.say)));
+bubble("Hi! Text me a task like “Remind me to submit my homework tomorrow at 3pm”, or tap a demo button below.", 'bot');
+</script>
+</body>
+</html>
